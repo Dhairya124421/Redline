@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#09090b">
+<title>REDLINE — Bubble Shooter</title>
+<style>
+:root{
+  --bg:#09090b;--panel:#111114;--panel2:#17171b;--text:#f7f7f8;--muted:#8f8f98;
+  --line:#2b2b31;--red:#e5092f;--red2:#ff3654;--shadow:0 24px 80px #0009;
+}
+[data-theme="light"]{
+  --bg:#f3f3f3;--panel:#fff;--panel2:#f7f7f7;--text:#101014;--muted:#666;
+  --line:#d9d9dd;--shadow:0 24px 70px #0002;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+body{overflow:hidden}
+button{font:inherit}
+.hidden{display:none!important}
+button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+#opener{
+  min-height:100svh;display:grid;place-items:center;position:relative;overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 40%,#e5092f22,transparent 30%),
+    radial-gradient(circle at 15% 85%,#fff08,transparent 24%),var(--bg)
+}
+#opener:before{
+  content:"";position:absolute;inset:-40%;
+  background:repeating-linear-gradient(115deg,transparent 0 54px,#e5092f0b 55px 57px);
+  transform:rotate(-8deg)
+}
+.hero{position:relative;z-index:5;text-align:center;padding:32px 22px;max-width:900px}
+.eyebrow{font-size:11px;letter-spacing:.34em;font-weight:900;color:var(--red)}
+.logo{font-size:clamp(58px,15vw,142px);font-weight:1000;letter-spacing:-.09em;line-height:.86;margin:16px 0}
+.logo span{color:var(--red)}
+.tag{color:var(--muted);font-size:clamp(15px,2.5vw,21px);margin:0 auto 28px;max-width:650px}
+.cta{
+  border:0;border-radius:999px;background:var(--red);color:white;padding:15px 28px;
+  font-weight:950;cursor:pointer;box-shadow:0 12px 35px #e5092f55;transition:.18s
+}
+.cta:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.cta:active{transform:translateY(1px)}
+.opener-actions{position:relative;z-index:6;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+.new-run{border:1px solid #303037;background:#111114;color:#aaa;border-radius:999px;padding:14px 20px;font-weight:900;cursor:pointer;transition:.15s}
+.new-run:hover{color:#fff;border-color:#e5092f}
+.door{position:absolute;top:0;bottom:0;width:50%;background:#09090b;z-index:4;transition:transform 1s cubic-bezier(.77,0,.18,1);pointer-events:none}
+.door-left{left:0;border-right:1px solid #ffffff12}
+.door-right{right:0;border-left:1px solid #ffffff12}
+#opener.opening .door-left{transform:translateX(-100%)}
+#opener.opening .door-right{transform:translateX(100%)}
+#opener.opening .hero{opacity:1}
+.setup{position:relative;z-index:6;margin:0 auto 18px;width:min(620px,94vw)}
+.setup-title{font-size:10px;letter-spacing:.22em;font-weight:900;color:#777;margin-bottom:8px}
+.level-picker{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-bottom:7px}
+.level-choice,.mode-choice{border:1px solid #303037;background:#111114;color:#aaa;cursor:pointer;border-radius:10px;transition:.15s}
+.level-choice{height:34px;font-weight:900}
+.level-choice:hover,.level-choice.active,.mode-choice:hover,.mode-choice.active{color:#fff;border-color:#e5092f;background:#e5092f1c}
+.mode-picker{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mode-choice{padding:9px 8px;font-size:10px;font-weight:900;letter-spacing:.04em}
+.bubbles{position:absolute;inset:0;pointer-events:none}
+.bubble{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--c);
+  box-shadow:inset -7px -8px 13px #0004,inset 6px 5px 10px #fff5;animation:float 7s ease-in-out infinite}
+.bubble:nth-child(1){--c:#e5092f;left:8%;top:25%}
+.bubble:nth-child(2){--c:#151518;right:10%;top:18%;animation-delay:1s}
+.bubble:nth-child(3){--c:#fff;left:17%;bottom:18%;animation-delay:2s}
+.bubble:nth-child(4){--c:#e5092f;right:18%;bottom:24%;animation-delay:3s}
+@keyframes float{50%{transform:translateY(-25px) rotate(15deg)}}
+
+#game{
+  min-height:100svh;width:100%;max-width:1120px;margin:auto;padding:12px;
+  display:flex;flex-direction:column;overflow:hidden
+}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex:0 0 auto}
+.brand{font-weight:1000;font-size:23px;letter-spacing:-.05em}.brand i{font-style:normal;color:var(--red)}
+.controls{display:flex;gap:7px;justify-content:flex-end}
+.icon{
+  border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;
+  padding:8px 11px;cursor:pointer;transition:.15s
+}
+.icon:hover{border-color:var(--red);transform:translateY(-1px)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;flex:0 0 auto}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 11px}
+.stat small{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.08em}
+.stat b{font-size:19px}
+.boardWrap{flex:1 1 auto;min-height:0;display:grid;place-items:center;position:relative}
+.board{
+  width:min(94vw,700px);height:min(76dvh,700px);max-height:calc(100dvh - 166px);
+  position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  box-shadow:var(--shadow);touch-action:none
+}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;position:relative;z-index:2}
+.watermark{position:absolute;inset:0;display:grid;place-items:center;z-index:1;pointer-events:none;color:#ffffff08;font-size:clamp(46px,11vw,100px);font-weight:1000;letter-spacing:.13em;transform:rotate(-90deg);white-space:nowrap;user-select:none}
+[data-theme="light"] .watermark{color:#00000006}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0009;padding:20px;z-index:5}
+.card{
+  width:min(390px,90%);background:var(--panel);color:var(--text);border:1px solid var(--line);
+  border-radius:22px;padding:28px;box-shadow:var(--shadow);text-align:center
+}
+.card h2{margin:0 0 8px}.card p{color:var(--muted);margin:0 0 20px}
+.help{margin:8px 4px 0;text-align:center;color:var(--muted);font-size:12px;flex:0 0 auto}
+footer{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.08em;padding:7px 0 1px;opacity:.8;flex:0 0 auto}
+
+@media(max-width:700px){
+  #game{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+  header{margin-bottom:6px}.brand{font-size:18px}.controls{gap:5px}
+  .icon{padding:7px 8px;font-size:12px}.stats{gap:5px;margin-bottom:6px}
+  .stat{padding:6px 7px}.stat small{font-size:9px}.stat b{font-size:16px}
+  .board{width:min(97vw,680px);height:calc(100dvh - 158px);max-height:none;border-radius:18px}
+  .help{font-size:11px;margin-top:5px}
+  .level-picker{gap:3px}.level-choice{height:31px}.mode-choice{font-size:9px;padding:8px 5px}
+  footer{font-size:10px;padding-top:4px}
+}
+@media(max-width:390px){
+  .brand{font-size:16px}.icon{padding:7px}.icon#restart{font-size:0}
+  .icon#restart:after{content:"↻";font-size:18px}
+}
+@media(orientation:landscape) and (max-height:600px){
+  #game{padding:5px} header{margin-bottom:3px}.stats{margin-bottom:3px}
+  .board{height:calc(100dvh - 96px);max-height:none}.help{display:none}
+}
+</style>
+</head>
+<body data-theme="dark">
+
+<section id="opener">
+  <div class="door door-left"></div>
+  <div class="door door-right"></div>
+  <div class="bubbles"><i class="bubble"></i><i class="bubble"></i><i class="bubble"></i><i class="bubble"></i></div>
+  <div class="hero">
+    <div class="eyebrow">ONE SHOT • THREE COLORS • NO MERCY</div>
+    <div class="logo">RED<span>LINE</span></div>
+    <p class="tag">A sharp, fast bubble shooter with the clean black / white / red feel of the REDLINE arcade.</p>
+
+    <div class="setup">
+      <div class="setup-title">CHOOSE YOUR RUN</div>
+      <div class="level-picker" id="levelPicker">
+        <button class="level-choice active" data-level="1">1</button>
+        <button class="level-choice" data-level="2">2</button>
+        <button class="level-choice" data-level="3">3</button>
+        <button class="level-choice" data-level="4">4</button>
+        <button class="level-choice" data-level="5">5</button>
+        <button class="level-choice" data-level="6">6</button>
+        <button class="level-choice" data-level="7">7</button>
+        <button class="level-choice" data-level="8">8</button>
+        <button class="level-choice" data-level="9">9</button>
+        <button class="level-choice" data-level="10">10</button>
+      </div>
+      <div class="mode-picker">
+        <button class="mode-choice active" data-mode="classic">● RED / WHITE / BLACK</button>
+        <button class="mode-choice" data-mode="rainbow">● MULTI COLOUR</button>
+      </div>
+    </div>
+
+    <div class="opener-actions"><button class="cta" id="start">PLAY NOW →</button><button class="new-run" id="newRun">NEW GAME</button></div>
+    <div id="resumeHint" style="position:relative;z-index:6;margin-top:10px;font-size:11px;color:#777"></div>
+  </div>
+</section>
+
+<main id="game" class="hidden">
+  <header>
+    <div class="brand">RED<i>LINE</i></div>
+    <div class="controls">
+      <button class="icon" id="sound" aria-label="Toggle sound">🔊 Sound</button>
+      <button class="icon" id="theme" aria-label="Toggle theme">☀️ Light</button>
+      <button class="icon" id="restart">↻ Restart</button>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><small>SCORE</small><b id="score">0</b></div>
+    <div class="stat"><small>LEVEL</small><b id="level">1</b></div>
+    <div class="stat"><small>SHOTS</small><b id="shots">0 / 6</b></div>
+    <div class="stat"><small>BEST</small><b id="best">0</b></div>
+  </div>
+
+  <div class="boardWrap">
+    <div class="board">
+      <div class="watermark" aria-hidden="true">DHAIRYA</div>
+      <canvas id="canvas"></canvas>
+      <div class="overlay hidden" id="overlay">
+        <div class="card">
+          <h2 id="resultTitle">GAME OVER</h2>
+          <p id="resultText"></p>
+          <button class="cta" id="again">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="help">Drag / aim • release to shoot • match 3+ • clear floating bubbles</p>
+  <footer>© Dhairya</footer>
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+const opener = $("opener"), gameEl = $("game"), overlay = $("overlay");
+const scoreEl = $("score"), levelEl = $("level"), shotsEl = $("shots"), bestEl = $("best");
+const soundBtn = $("sound"), themeBtn = $("theme"), restartBtn = $("restart");
+const resultTitle = $("resultTitle"), resultText = $("resultText");
+const levelChoices = [...document.querySelectorAll(".level-choice")];
+const modeChoices = [...document.querySelectorAll(".mode-choice")];
+
+const CLASSIC_COLORS = ["#e5092f","#151518","#ffffff"];
+const RAINBOW_COLORS = ["#e5092f","#ff8a00","#ffd400","#18c96e","#19a7ff","#7b61ff","#ff3cac"];
+let colorMode = localStorage.getItem("redlineColorMode") || "classic";
+let selectedStartLevel = Math.max(1,Math.min(10,Number(localStorage.getItem("redlineStartLevel")||1)));
+let setupDirty = false;
+const EMPTY = -1;
+
+let W=1,H=1,DPR=1,R=20,STEP=34,cols=10,rows=11,grid=[];
+let score=0,level=1,misses=0,best=Number(localStorage.getItem("redlineBest")||0);
+let current=0,next=1,running=false,paused=false,over=false;
+let aimX=0,aimY=0,projectile=null,particles=[],toastUntil=0,toastText="";
+let audioCtx=null;
+let soundOn=localStorage.getItem("redlineSound")!=="off";
+
+function colors(){return colorMode==="rainbow"?RAINBOW_COLORS:CLASSIC_COLORS}
+function colorCount(){return colors().length}
+function text(el,v){el.textContent=v}
+function saveGame(){
+  if(!running || over || !Array.isArray(grid) || !grid.length)return;
+  try{
+    localStorage.setItem("redlineSave",JSON.stringify({
+      version:4,score,level,misses,best,current,next,rows,grid,aimX,aimY,colorMode,
+      paused:false,projectile:null,savedAt:Date.now()
+    }));
+  }catch(e){}
+}
+function clearSave(){try{localStorage.removeItem("redlineSave")}catch(e){}}
+function stats(){
+  text(scoreEl,score);text(levelEl,level);text(shotsEl,misses+" / 6");text(bestEl,best)
+}
+function beep(freq=440,d=.06){
+  if(!soundOn)return;
+  try{
+    audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type="sine";o.frequency.value=freq;g.gain.setValueAtTime(.025,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);
+    o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);
+  }catch(e){}
+}
+function normalizeGrid(){
+  if(!Array.isArray(grid)||!grid.length)return;
+  const oldCols=grid[0]?.length||cols;
+  if(oldCols===cols)return;
+  grid=grid.map(row=>{
+    const out=Array(cols).fill(EMPTY);
+    const copy=Math.min(oldCols,cols);
+    const start=oldCols>cols?Math.floor((oldCols-cols)/2):0;
+    for(let c=0;c<copy;c++)out[c]=row[start+c]??EMPTY;
+    return out;
+  });
+}
+function resize(){
+  const b=canvas.getBoundingClientRect();
+  DPR=Math.min(devicePixelRatio||1,2);W=Math.max(1,b.width);H=Math.max(1,b.height);
+  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  cols=W<430?9:10;
+  normalizeGrid();
+  R=Math.max(14,Math.min(25,W/(cols*2.28)));
+  STEP=R*Math.sqrt(3);
+  if(!aimX){aimX=W/2;aimY=H*.35}
+  draw();
+}
+function pos(r,c){
+  return {x:R+c*R*2+(r&1?R:0),y:R+r*STEP}
+}
+function valid(r,c){return r>=0&&r<grid.length&&c>=0&&c<cols}
+function neighbors(r,c){
+  return (r&1)
+    ? [[r,c-1],[r,c+1],[r-1,c],[r-1,c+1],[r+1,c],[r+1,c+1]]
+    : [[r,c-1],[r,c+1],[r-1,c-1],[r-1,c],[r+1,c-1],[r+1,c]];
+}
+function colorPool(){
+  const used=new Set();
+  for(const row of grid)for(const v of row)if(v!==EMPTY)used.add(v);
+  return used.size?Array.from(used):[0,1,2];
+}
+function randomColor(){
+  const pool=colorPool().filter(v=>v<colorCount());
+  return pool.length?pool[Math.floor(Math.random()*pool.length)]:Math.floor(Math.random()*colorCount());
+}
+function makeLevel(){
+  grid=Array.from({length:rows},()=>Array(cols).fill(EMPTY));
+  const difficulty=Math.max(1,Math.min(10,level));
+  const fill=Math.min(7,2+Math.floor((difficulty-1)*.55));
+  const density=.72+difficulty*.025;
+  for(let r=0;r<fill;r++){
+    for(let c=0;c<cols;c++){
+      if(Math.random()>density && r>0)continue;
+      grid[r][c]=Math.floor(Math.random()*colorCount());
+    }
+  }
+  grid[0][0]=0;grid[0][1]=0;grid[0][2]=0;
+  const second=Math.min(1,colorCount()-1);
+  grid[0][cols-3]=second;grid[0][cols-2]=second;grid[0][cols-1]=second;
+}
+function reset(startLevel=selectedStartLevel){
+  score=0;level=Math.max(1,Math.min(10,startLevel));misses=0;rows=11;
+  current=Math.floor(Math.random()*colorCount());next=randomColor();
+  running=true;paused=false;over=false;projectile=null;particles=[];
+  makeLevel();overlay.classList.add("hidden");stats();toast("LEVEL "+level);
+  resize();saveGame();beep(520,.07);
+}
+function toast(s){toastText=s;toastUntil=performance.now()+900}
+function drawBubble(x,y,color,rad=R-1,alpha=1){
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  ctx.lineWidth=Math.max(1.3,rad*.07);
+  ctx.strokeStyle=(color==="#151518")?"#ffffff99":"#00000055";ctx.stroke();
+  ctx.beginPath();ctx.arc(x-rad*.3,y-rad*.32,rad*.2,0,Math.PI*2);
+  ctx.fillStyle="#ffffff55";ctx.fill();ctx.restore();
+}
+function draw(){
+  if(!W||!H)return;
+  ctx.clearRect(0,0,W,H);
+  const panel=getComputedStyle(document.body).getPropertyValue("--panel").trim()||"#111";
+  const muted=getComputedStyle(document.body).getPropertyValue("--muted").trim()||"#777";
+  ctx.fillStyle=panel;ctx.fillRect(0,0,W,H);
+
+  // Subtle vertical field marks.
+  ctx.save();ctx.globalAlpha=.035;ctx.strokeStyle="#fff";ctx.lineWidth=1;
+  for(let x=R;x<W;x+=R*4){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  ctx.restore();
+
+  for(let r=0;r<grid.length;r++)for(let c=0;c<cols;c++){
+    if(grid[r][c]!==EMPTY){const p=pos(r,c);if(p.y<H-55)drawBubble(p.x,p.y,colors()[grid[r][c]])}
+  }
+
+  const sx=W/2,sy=H-38;
+  if(!projectile){
+    let dx=aimX-sx,dy=aimY-sy;if(dy>-12)dy=-12;
+    const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+    ctx.save();ctx.setLineDash([5,7]);ctx.strokeStyle=muted;ctx.globalAlpha=.8;
+    ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx,sy);
+    ctx.lineTo(sx+dx*Math.min(260,W*.58),sy+dy*Math.min(260,W*.58));ctx.stroke();ctx.restore();
+  }
+  if(projectile)drawBubble(projectile.x,projectile.y,colors()[projectile.color]);
+  else drawBubble(sx,sy,colors()[current]);
+
+  ctx.font="800 10px system-ui";ctx.textAlign="center";ctx.fillStyle=muted;ctx.fillText("NEXT",sx+R*3, H-53);
+  drawBubble(sx+R*3,H-32,colors()[next],Math.max(8,R-8));
+
+  if(paused){
+    ctx.fillStyle="#000a";ctx.fillRect(0,0,W,H);ctx.fillStyle="#fff";
+    ctx.textAlign="center";ctx.font="950 30px system-ui";ctx.fillText("PAUSED",W/2,H/2-8);
+    ctx.font="500 13px system-ui";ctx.fillText("Tap the board or press P to resume",W/2,H/2+19);
+  }
+  if(toastUntil>performance.now()){
+    ctx.fillStyle=colors()[0];ctx.font="950 16px system-ui";ctx.textAlign="center";
+    ctx.fillText(toastText,W/2,30);requestAnimationFrame(draw);
+  }
+  drawParticles();
+}
+function drawParticles(){
+  for(const p of particles){
+    ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function burst(x,y,color){
+  for(let i=0;i<9;i++)particles.push({
+    x,y,vx:(Math.random()-.5)*4.5,vy:(Math.random()-.5)*4.5,life:1,size:Math.random()*2.5+1
+  ,color});
+}
+function tickParticles(){
+  for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.045;p.life-=.045}
+  particles=particles.filter(p=>p.life>0);
+}
+
+function hasSavedGame(){
+  try{
+    const s=JSON.parse(localStorage.getItem("redlineSave")||"null");
+    return !!(s && s.version===4 && Array.isArray(s.grid) && s.grid.length>0);
+  }catch(e){return false}
+}
+function loadSavedGame(){
+  try{
+    const s=JSON.parse(localStorage.getItem("redlineSave")||"null");
+    if(!s||s.version!==4||!Array.isArray(s.grid)||!s.grid.length)return false;
+
+    colorMode=s.colorMode==="rainbow"?"rainbow":"classic";
+    selectedStartLevel=Math.max(1,Math.min(10,Number(s.level)||1));
+    localStorage.setItem("redlineStartLevel",String(selectedStartLevel));
+
+    score=Math.max(0,Number(s.score)||0);
+    level=Math.max(1,Math.min(10,Number(s.level)||1));
+    misses=Math.max(0,Number(s.misses)||0);
+    best=Math.max(best,Number(s.best)||0);
+    rows=Math.max(11,Math.min(20,Number(s.rows)||11));
+    grid=s.grid;
+    current=Number(s.current)||0;
+    next=Number(s.next)||0;
+    projectile=null;
+    paused=false;
+    aimX=Number(s.aimX)||W/2;
+    aimY=Number(s.aimY)||H*.35;
+
+    if(current>=colorCount())current=0;
+    if(next>=colorCount())next=randomColor();
+
+    running=true;over=false;particles=[];
+    overlay.classList.add("hidden");
+    stats();updateSetupUI();resize();
+    setupDirty=false;
+    return true;
+  }catch(e){return false}
+}
+function updateSetupUI(){
+  levelChoices.forEach(b=>b.classList.toggle("active",Number(b.dataset.level)===selectedStartLevel));
+  modeChoices.forEach(b=>b.classList.toggle("active",b.dataset.mode===colorMode));
+}
+function aimFromEvent(e){
+  const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}
+}
+function setAim(e){
+  const p=aimFromEvent(e);aimX=p.x;aimY=p.y;draw()
+}
+
+function segmentPointDistance(px,py,x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1;
+  const len2=dx*dx+dy*dy;
+  if(!len2)return Math.hypot(px-x1,py-y1);
+  let t=((px-x1)*dx+(py-y1)*dy)/len2;
+  t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
+}
+function findCollision(x1,y1,x2,y2){
+  let hit=null,best=Infinity;
+  for(let r=0;r<grid.length;r++)for(let c=0;c<cols;c++){
+    if(grid[r][c]===EMPTY)continue;
+    const q=pos(r,c);
+    const d=segmentPointDistance(q.x,q.y,x1,y1,x2,y2);
+    if(d<=R*1.78 && d<best){best=d;hit=[r,c]}
+  }
+  return hit;
+}
+function nearestEmpty(x,y,preferred=null){
+  let best=null,bd=Infinity;
+  for(let r=0;r<grid.length;r++)for(let c=0;c<cols;c++){
+    if(grid[r][c]!==EMPTY)continue;
+    const q=pos(r,c);
+    if(q.y>H-72 || q.x<R*.2 || q.x>W-R*.2)continue;
+    if(preferred){
+      const [pr,pc]=preferred;
+      if(!neighbors(pr,pc).some(([nr,nc])=>nr===r&&nc===c))continue;
+    }
+    const d=Math.hypot(x-q.x,y-q.y);
+    if(d<bd){bd=d;best=[r,c]}
+  }
+  return best;
+}
+function placeProjectile(hitCell=null){
+  const p=projectile;if(!p)return;
+  let cell=null;
+  if(hitCell){
+    const h=pos(hitCell[0],hitCell[1]);
+    // Prefer the adjacent hex cell in the direction from the hit bubble to projectile.
+    const candidates=neighbors(hitCell[0],hitCell[1])
+      .filter(([r,c])=>valid(r,c)&&grid[r][c]===EMPTY)
+      .sort((a,b)=>{
+        const pa=pos(a[0],a[1]),pb=pos(b[0],b[1]);
+        return Math.hypot(pa.x-p.x,pa.y-p.y)-Math.hypot(pb.x-p.x,pb.y-p.y);
+      });
+    cell=candidates[0]||null;
+  }
+  if(!cell)cell=nearestEmpty(p.x,p.y);
+  if(!cell){finish(false);return}
+  const [r,c]=cell;grid[r][c]=p.color;
+  const group=cluster(r,c,p.color);
+  if(group.length>=3){
+    group.forEach(([a,b])=>{const q=pos(a,b);burst(q.x,q.y,colors()[p.color]);grid[a][b]=EMPTY});
+    score+=group.length*10+Math.max(0,group.length-3)*5;
+    misses=0;beep(620,.09);
+    const dropped=removeFloating();
+    if(dropped){score+=dropped*15;beep(820,.08)}
+  }else{
+    misses++;beep(300,.035);
+  }
+  projectile=null;
+  current=next;next=randomColor();
+  if(score>=level*100){
+    if(level<10){
+      level++;misses=0;
+      if(level%2===0)rows=Math.min(16,rows+1);
+      toast("LEVEL "+level);beep(900,.1);
+    }else{
+      score+=100;toast("LEVEL 10 COMPLETE");beep(1000,.15);
+      finish(true);return;
+    }
+  }
+  if(misses>=6){addRow();misses=0}
+  if(score>best){best=score;localStorage.setItem("redlineBest",String(best))}
+  stats();saveGame();
+  if(grid.every(row=>row.every(v=>v===EMPTY)))finish(true);
+  else if(lowestY()+R>=H-76)finish(false);
+  draw();
+}
+function cluster(sr,sc,color){
+  if(!valid(sr,sc)||grid[sr][sc]!==color)return[];
+  const q=[[sr,sc]],seen=new Set(),out=[];
+  while(q.length){
+    const [r,c]=q.shift(),k=r+","+c;
+    if(seen.has(k)||!valid(r,c)||grid[r][c]!==color)continue;
+    seen.add(k);out.push([r,c]);for(const n of neighbors(r,c))q.push(n);
+  }
+  return out;
+}
+function removeFloating(){
+  const connected=new Set(),q=[];
+  for(let c=0;c<cols;c++)if(grid[0][c]!==EMPTY){
+    connected.add("0,"+c);q.push([0,c]);
+  }
+  while(q.length){
+    const [r,c]=q.shift();
+    for(const [nr,nc] of neighbors(r,c)){
+      const k=nr+","+nc;
+      if(valid(nr,nc)&&grid[nr][nc]!==EMPTY&&!connected.has(k)){
+        connected.add(k);q.push([nr,nc]);
+      }
+    }
+  }
+  let n=0;
+  for(let r=0;r<grid.length;r++)for(let c=0;c<cols;c++){
+    if(grid[r][c]!==EMPTY&&!connected.has(r+","+c)){
+      const p=pos(r,c);burst(p.x,p.y,colors()[grid[r][c]]);grid[r][c]=EMPTY;n++;
+    }
+  }
+  return n;
+}
+function addRow(){
+  grid.unshift(Array.from({length:cols},()=>Math.floor(Math.random()*colorCount())));
+  rows=grid.length;beep(180,.08);toast("NEW ROW");
+  if(lowestY()+R>=H-76)finish(false);
+}
+function lowestY(){
+  let m=-Infinity;
+  for(let r=0;r<grid.length;r++)for(let c=0;c<cols;c++)
+    if(grid[r][c]!==EMPTY)m=Math.max(m,pos(r,c).y);
+  return m;
+}
+
+function shoot(){
+  if(!running||paused||over||projectile)return;
+  const sx=W/2,sy=H-38;
+  let dx=aimX-sx,dy=aimY-sy;
+  if(dy>-15)dy=-15;
+  const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+  projectile={x:sx,y:sy,vx:dx*13,vy:dy*13,color:current};
+  beep(440,.035);
+}
+function animate(){
+  if(running&&!paused&&!over&&projectile){
+    const p=projectile;
+    const ox=p.x,oy=p.y;
+    let nx=p.x+p.vx,ny=p.y+p.vy;
+    if(nx<R){nx=R;p.vx=Math.abs(p.vx)}
+    if(nx>W-R){nx=W-R;p.vx=-Math.abs(p.vx)}
+    const hit=findCollision(ox,oy,nx,ny);
+    p.x=nx;p.y=ny;
+    if(hit)placeProjectile(hit);
+    else if(p.y<=R)placeProjectile(null);
+  }
+  tickParticles();draw();requestAnimationFrame(animate);
+}
+function finish(win){
+  if(over)return;
+  over=true;running=false;projectile=null;clearSave();
+  if(score>best){best=score;localStorage.setItem("redlineBest",String(best))}
+  stats();resultTitle.textContent=win?"LEVEL CLEARED!":"GAME OVER";
+  resultText.textContent="Score: "+score+" • Best: "+best+" • Level "+level;
+  overlay.classList.remove("hidden");beep(win?950:120,.2);
+}
+function togglePause(){
+  if(!running||over)return;
+  paused=!paused;
+  saveGame();
+  draw();
+}
+
+function refreshStartUI(){
+  const saved=hasSavedGame();
+  if(setupDirty){
+    $("start").textContent="START LEVEL "+selectedStartLevel+" →";
+    $("resumeHint").textContent="NEW SETTINGS • SAVED RUN WILL NOT BE USED";
+  }else if(saved){
+    $("start").textContent="CONTINUE SAVED GAME →";
+    $("resumeHint").textContent="SAVED RUN FOUND • LEVEL "+selectedStartLevel;
+  }else{
+    $("start").textContent="PLAY LEVEL "+selectedStartLevel+" →";
+    $("resumeHint").textContent="NEW RUN";
+  }
+}
+
+function openGame(){
+  opener.classList.add("opening");
+  setTimeout(()=>{
+    opener.classList.add("hidden");
+    gameEl.classList.remove("hidden");
+    if(setupDirty || !loadSavedGame()){
+      clearSave();
+      reset(selectedStartLevel);
+    }
+    setupDirty=false;
+    updateSetupUI();
+    refreshStartUI();
+    resize();
+  },1050);
+}
+
+$("start").onclick=openGame;
+
+$("newRun").onclick=()=>{
+  clearSave();
+  setupDirty=true;
+  openGame();
+};
+
+$("again").onclick=()=>{
+  clearSave();
+  setupDirty=false;
+  reset(1);
+};
+
+restartBtn.onclick=()=>{
+  clearSave();
+  setupDirty=false;
+  reset(selectedStartLevel);
+};
+
+levelChoices.forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    selectedStartLevel=Number(btn.dataset.level);
+    localStorage.setItem("redlineStartLevel",String(selectedStartLevel));
+    setupDirty=true;
+    clearSave();
+    updateSetupUI();
+    refreshStartUI();
+  });
+});
+
+modeChoices.forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    colorMode=btn.dataset.mode==="rainbow"?"rainbow":"classic";
+    localStorage.setItem("redlineColorMode",colorMode);
+    setupDirty=true;
+    clearSave();
+    updateSetupUI();
+    refreshStartUI();
+  });
+});
+
+updateSetupUI();
+refreshStartUI();
+
+soundBtn.onclick=()=>{
+  soundOn=!soundOn;localStorage.setItem("redlineSound",soundOn?"on":"off");
+  soundBtn.textContent=soundOn?"🔊 Sound":"🔇 Muted";if(soundOn)beep(520,.05)
+};
+themeBtn.onclick=()=>{
+  const dark=document.body.dataset.theme==="dark";
+  document.body.dataset.theme=dark?"light":"dark";
+  localStorage.setItem("redlineTheme",dark?"light":"dark");
+  themeBtn.textContent=dark?"🌙 Dark":"☀️ Light";draw()
+};
+
+let pointerDown=false;
+canvas.addEventListener("pointermove",e=>{if(running)setAim(e)},{passive:true});
+canvas.addEventListener("pointerdown",e=>{
+  e.preventDefault();pointerDown=true;
+  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+  if(!running)return;
+  if(paused){paused=false;draw();return}
+  setAim(e)
+},{passive:false});
+canvas.addEventListener("pointerup",e=>{
+  e.preventDefault();if(!pointerDown)return;pointerDown=false;
+  if(running&&!paused&&!over)shoot()
+},{passive:false});
+canvas.addEventListener("pointercancel",()=>pointerDown=false,{passive:true});
+
+window.addEventListener("keydown",e=>{
+  if(e.key.toLowerCase()==="p"){togglePause();return}
+  if(e.key==="Escape"&&running){togglePause();return}
+  if((e.key===" "||e.key==="Enter")&&running&&!paused){e.preventDefault();shoot()}
+  if(e.key==="ArrowLeft"){aimX=Math.max(0,aimX-24);draw()}
+  if(e.key==="ArrowRight"){aimX=Math.min(W,aimX+24);draw()}
+  if(e.key==="ArrowUp"){aimY=Math.max(0,aimY-24);draw()}
+  if(e.key==="ArrowDown"){aimY=Math.min(H,aimY+24);draw()}
+});
+
+window.addEventListener("resize",resize);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&running&&!over)paused=true;
+  saveGame();
+  draw();
+});
+window.addEventListener("pagehide",saveGame);
+window.addEventListener("beforeunload",saveGame);
+
+const savedTheme=localStorage.getItem("redlineTheme");
+if(savedTheme)document.body.dataset.theme=savedTheme;
+soundBtn.textContent=soundOn?"🔊 Sound":"🔇 Muted";
+themeBtn.textContent=document.body.dataset.theme==="dark"?"☀️ Light":"🌙 Dark";
+bestEl.textContent=best;
+resize();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
